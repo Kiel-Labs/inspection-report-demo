@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>검수보고서 생성기</title>
+<style>
+  @font-face { font-family: Pretendard; src: url('fonts/Pretendard-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+  @font-face { font-family: Pretendard; src: url('fonts/Pretendard-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+  @font-face { font-family: Pretendard; src: url('fonts/Pretendard-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+  :root { --blue:#315cea; --blue-soft:#eaf0fe; --ink:#101828; --muted:#667085; --line:#e7eaee; --bg:#f6f8fb; --red:#b94652; --ease-out:cubic-bezier(.16,1,.3,1); --ease-in:cubic-bezier(.7,0,.84,0); }
+  * { box-sizing:border-box; }
+  html, body { width:100%; height:100%; margin:0; overflow:hidden; background:var(--bg); color:var(--ink); font-family:Pretendard, "Malgun Gothic", sans-serif; user-select:none; }
+  .wrap { height:100%; display:grid; place-items:center; padding:28px; }
+  .panel { width:min(360px,100%); text-align:center; }
+
+  /* 3D로 살짝 겹쳐진 문서 — 홀로 도는 스피너보다 "검수보고서를 준비
+     중"이라는 느낌을 곧바로 전달한다. 아주 천천히 떠 있는 정도로만
+     움직여서(2~3px) 과하지 않게 한다. */
+  .doc-stack { position:relative; width:76px; height:64px; margin:0 auto 20px; perspective:600px; animation:enter .56s var(--ease-out) both; }
+  .doc-glow { position:absolute; inset:-20px; border-radius:50%; background:radial-gradient(circle, rgba(49,92,234,.18), transparent 70%); }
+  .doc-sheet { position:absolute; left:50%; top:50%; width:52px; height:64px; background:#fff; border:1px solid #e3e8f4; border-radius:8px; box-shadow:0 10px 22px -10px rgba(16,24,40,.25); }
+  .doc-sheet.s1 { transform:translate(-50%,-50%) rotate(-9deg) translateY(3px); }
+  .doc-sheet.s2 { transform:translate(-50%,-50%) rotate(4deg) translateY(1px); }
+  .doc-sheet.s3 { transform:translate(-50%,-50%) rotate(-2deg); padding:9px 8px; display:flex; flex-direction:column; gap:5px; }
+  .doc-sheet.s3 .ln { height:4px; border-radius:2px; background:var(--blue-soft); }
+  .doc-sheet.s3 .ln.w1 { width:80%; } .doc-sheet.s3 .ln.w2 { width:60%; }
+  .doc-sheet.s3 .ph { margin-top:2px; flex:1; border-radius:4px; background:var(--blue-soft); }
+  @media (prefers-reduced-motion:no-preference) {
+    .doc-sheet.s1 { animation:doc-float 3.2s ease-in-out .1s infinite; }
+    .doc-sheet.s2 { animation:doc-float 3.2s ease-in-out .3s infinite; }
+    .doc-sheet.s3 { animation:doc-float 3.2s ease-in-out .5s infinite; }
+  }
+  @keyframes doc-float {
+    0%, 100% { margin-top:0; }
+    50% { margin-top:-3px; }
+  }
+  h1 { margin:0; font-size:18px; font-weight:700; letter-spacing:-.04em; animation:enter .56s .08s var(--ease-out) both; }
+  .sub { margin:6px 0 28px; color:var(--muted); font-size:12px; line-height:1.5; animation:enter .56s .14s var(--ease-out) both; }
+  .progress { height:3px; overflow:hidden; border-radius:99px; background:var(--line); animation:enter .56s .2s var(--ease-out) both; }
+  .fill { width:4%; height:100%; border-radius:inherit; background:var(--blue); transition:width .42s var(--ease-out), background .18s ease; }
+  .status-wrap { min-height:20px; margin-top:12px; overflow:hidden; }
+  .status { margin:0; color:var(--muted); font-size:12px; font-weight:600; line-height:20px; transform:translateY(0); transition:opacity .14s ease, transform .14s var(--ease-in); }
+  .status.changing { opacity:0; transform:translateY(-5px); }
+  .error { display:none; margin-top:18px; padding:12px 13px; border:1px solid #f0d8db; border-radius:12px; background:#fff8f8; color:var(--red); font-size:11px; line-height:1.55; text-align:left; white-space:pre-wrap; word-break:break-word; user-select:text; }
+  .error.show { display:block; animation:enter .28s var(--ease-out) both; }
+  .error-title { margin:0 0 5px; font-size:12px; font-weight:700; }
+  .fill.error { background:var(--red); }
+  @keyframes enter { from { opacity:0; transform:translateY(10px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="panel" aria-live="polite">
+      <div class="doc-stack" aria-hidden="true">
+        <div class="doc-glow"></div>
+        <div class="doc-sheet s1"></div>
+        <div class="doc-sheet s2"></div>
+        <div class="doc-sheet s3"><span class="ln w1"></span><span class="ln w2"></span><span class="ph"></span></div>
+      </div>
+      <h1>검수보고서 생성기</h1>
+      <p class="sub">업무 공간을 준비하고 있습니다</p>
+      <div class="progress" aria-label="시작 준비 진행률"><div class="fill" id="bar"></div></div>
+      <div class="status-wrap"><p class="status" id="status">시작하는 중</p></div>
+      <div class="error" id="err"><p class="error-title">시작하지 못했습니다</p><span id="err-text"></span></div>
+    </section>
+  </main>
+  <script>
+    function setStep(pct, label) {
+      var bar = document.getElementById('bar');
+      var status = document.getElementById('status');
+      bar.style.width = Math.max(4, Math.min(100, pct)) + '%';
+      if (!label || status.textContent === label) return;
+      status.classList.add('changing');
+      setTimeout(function () { status.textContent = label; status.classList.remove('changing'); }, 140);
+    }
+    function setError(text) {
+      document.getElementById('bar').classList.add('error');
+      document.getElementById('bar').style.width = '100%';
+      document.getElementById('status').textContent = '오류 내용을 확인해 주세요';
+      document.getElementById('err-text').textContent = text || '';
+      document.getElementById('err').classList.add('show');
+    }
+    window.setStep = setStep;
+    window.setError = setError;
+  </script>
+</body>
+</html>

@@ -1,0 +1,511 @@
+/* ══════════════════════════════════════════════════════════════════
+   macOS 26 느낌 테마 — style.css 뒤에 덧씌운다. 움직임은 mac-feel.js와 짝.
+   index.html에서 이 css와 mac-feel.js 두 줄을 빼면 기본 디자인으로 돌아간다.
+
+   원칙
+   - 유리는 "떠 있는 층"(사이드바·도구 막대·메뉴·대화상자·서랍·알림·말풍선·컨트롤)
+     에만. 본문(품목 표·예산 패널)은 유리 금지, 유리 위에 유리 금지.
+   - 실제 흐림은 아래로 무언가 지나가는 층(메뉴·대화상자·서랍·알림·말풍선)에만.
+     사이드바·도구 막대 뒤에는 흰 바탕뿐이라 흐림이 필요 없다 → 빠르다.
+   - 강조색은 파랑 하나. 글자 위계는 검정의 투명도로.
+   - 구분선 대신 여백과 미세한 바탕 차이.
+   - 모든 움직임은 스프링(아래 --spring*, 물리 값으로 계산한 곡선).
+
+   유지하는 것: Windows 창 틀(크기 조절·Snap), 정보 밀도와 줄 높이, 사진 상태의
+   색+글자 이중 표시, 내장 Pretendard(영문 글자꼴이 Inter 기반이다).
+   ══════════════════════════════════════════════════════════════════ */
+
+/* 굵기는 400/500/600만 — 700으로 지정된 곳도 SemiBold 파일로 그린다 */
+@font-face {
+  font-family: 'Pretendard';
+  src: url('fonts/Pretendard-SemiBold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* ── 디자인 토큰 ────────────────────────────────────── */
+:root {
+  /* 글자: 검정의 투명도로 위계 (흰 바탕 대비 AA 이상) */
+  --text: rgba(0, 0, 0, .86);
+  --text-2: rgba(0, 0, 0, .66);
+  --text-3: rgba(0, 0, 0, .56);
+  --text-disabled: rgba(0, 0, 0, .3);
+
+  /* 면 */
+  --bg: transparent;
+  --surface: #ffffff;
+  --surface-2: rgba(0, 0, 0, .03);
+  --surface-3: rgba(0, 0, 0, .06);
+  --border: rgba(0, 0, 0, .08);
+  --border-strong: rgba(0, 0, 0, .16);
+  --content: rgba(255, 255, 255, .94);           /* 본문 판: 유리 아님 */
+
+  /* 강조 (#0A84FF 계열). 흰 글자가 올라가는 칠은 대비를 위해 한 톤 진하게 */
+  --accent: #0a84ff;
+  --accent-fill: linear-gradient(180deg, #1a86f2, #0061d1);
+  --accent-fill-hover: linear-gradient(180deg, #2b91f6, #006be0);
+  --accent-hover: #0077ed;
+  --accent-press: #005fcc;
+  --accent-text: #0062cc;
+  --accent-bg: rgba(10, 132, 255, .13);
+  --accent-bg-2: rgba(10, 132, 255, .2);
+  --accent-line: rgba(10, 132, 255, .32);
+  --accent-ring: rgba(10, 132, 255, .45);
+
+  --success: #1d7f36;
+  --success-bg: rgba(52, 199, 89, .15);
+  --success-line: rgba(52, 199, 89, .3);
+  --warning: #8a5300;
+  --error: #c8000f;
+  --error-bg: rgba(255, 59, 48, .1);
+  --error-line: rgba(255, 59, 48, .25);
+
+  /* 유리 */
+  --glass-bg: rgba(243, 244, 247, .82);          /* 흰 바탕 위에서도 경계가 보이는 옅은 회색 유리 */
+  --glass-bg-pop: rgba(255, 255, 255, .7);
+  --glass-blur: blur(32px) saturate(1.7);
+  --glass-light: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 1px rgba(255, 255, 255, .32);
+  --glass-shadow: var(--glass-light), 0 1px 2px rgba(0, 0, 0, .08), 0 12px 40px rgba(0, 0, 0, .12);
+  --content-shadow: 0 0 0 .5px rgba(0, 0, 0, .05), 0 1px 2px rgba(0, 0, 0, .05), 0 6px 20px -6px rgba(0, 0, 0, .08);
+  --control-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 1px 1.5px rgba(0, 0, 0, .1);
+
+  --shadow-card: var(--content-shadow);
+  --shadow-pop: var(--glass-shadow);
+  --shadow-dialog: var(--glass-light), 0 1px 2px rgba(0, 0, 0, .08), 0 24px 70px rgba(0, 0, 0, .22);
+
+  /* 모서리 (squircle 연속 곡률). 중첩: 안쪽 = 바깥 − 여백 */
+  --r-sm: 6px;
+  --r: 8px;            /* 버튼·입력칸 */
+  --r-lg: 12px;        /* 카드·표 */
+  --r-win: 16px;       /* 사이드바·대화상자·서랍 */
+
+  /* 스프링 — mass 1. 곡선은 스프링 방정식을 직접 풀어 뽑았다 */
+  /* k=350 c=28: 2.9% 넘쳤다가 0.44초에 멈춤 (기본) */
+  --spring: linear(0, 0.038, 0.13, 0.25, 0.381, 0.508, 0.624, 0.725, 0.809, 0.877, 0.929, 0.967, 0.994, 1.012, 1.022, 1.028, 1.029, 1.028, 1.025, 1.022, 1.018, 1.014, 1.011, 1.008, 1.005, 1.004, 1.002, 1.001, 1);
+  --spring-t: 440ms;
+  /* k=400 c=26: 6.8% 넘쳤다가 0.48초 (누름에서 놓을 때 톡) */
+  --spring-press: linear(0, 0.05, 0.171, 0.326, 0.488, 0.64, 0.771, 0.876, 0.955, 1.01, 1.045, 1.062, 1.068, 1.065, 1.057, 1.047, 1.036, 1.026, 1.016, 1.009, 1.004, 1, 0.997, 0.996, 0.995, 0.996, 0.996, 0.997, 1);
+  --spring-press-t: 480ms;
+  /* k=300 c=32: 넘침 없이 0.39초 (서랍처럼 큰 판) */
+  --spring-soft: linear(0, 0.025, 0.086, 0.168, 0.259, 0.352, 0.441, 0.525, 0.6, 0.667, 0.726, 0.776, 0.818, 0.854, 0.884, 0.908, 0.928, 0.944, 0.957, 0.968, 0.976, 0.982, 0.987, 0.991, 0.993, 0.996, 0.997, 0.998, 1);
+  --spring-soft-t: 390ms;
+  --exit: cubic-bezier(.4, 0, 1, 1);
+  --hover-t: 100ms;
+
+  --t-fast: 100ms;
+  --t-base: 120ms;
+  --t-enter: 160ms;
+}
+
+/* 연속 곡률은 같은 숫자에서 더 작아 보이므로 지원될 때 조금 키운다 */
+@supports (corner-shape: squircle) {
+  :root { --r: 10px; --r-lg: 16px; --r-win: 22px; }
+}
+
+/* ── 창 바탕: 흰색 단색. 떠 있는 층은 옅은 회색 유리와 그림자로 구분된다 ── */
+body {
+  letter-spacing: -.003em;
+  background: #ffffff;
+  transition: opacity .18s ease-out;
+}
+
+/* 제목은 자간을 살짝 좁힌다 */
+.main-title, .modal h2, .drawer-title, .budget-page h1, .txn-all-total { letter-spacing: -.022em; }
+
+/* macOS 관례: 단추·목록에서 손가락 커서를 쓰지 않는다 */
+button, .btn, .txn-card, .item-row, .photo-chip, .select-trigger, .select-item,
+.storage-btn, .budget-chart-move, .page-back, label { cursor: default !important; }
+
+:focus-visible { outline: none; box-shadow: 0 0 0 3.5px var(--accent-ring); }
+
+/* 아이콘: SF Symbols처럼 가는 선 */
+.btn-icon, .icon-btn svg, .empty-icon svg, .storage-btn-icon { stroke-width: 1.6; }
+
+/* 연속 곡률 모서리.
+   주의: 스크롤되면서 여닫히는 판(.modal, .select-menu)에는 쓰지 않는다 — 열 때 안쪽 내용이
+   다시 그려지지 않아 빈 판으로 보이는 렌더링 문제가 있었다. 일반 둥근 모서리를 쓴다. */
+.btn, .select-trigger, .select-item, .sidebar, .txn-card, .item-head, .item-table,
+.drawer, .toast, .photo-chip, .budget-overview, .budget-panel, .budget-edit, .header-actions,
+.mac-tip, .mac-sel, input, textarea, .dropzone, .photo-cell, .update-bar {
+  corner-shape: squircle;
+}
+
+/* 기본 스크롤바: mac-feel.js가 겹쳐 그리는 막대로 대신한다. 남는 가로 막대만 얇게 */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, .22); border: 2px solid transparent; border-radius: 99px; background-clip: content-box; }
+::-webkit-scrollbar-track { background: transparent; }
+.item-scroll, .txn-list, .budget-page, .drawer-body, .modal, .x-rows { scrollbar-width: none; }
+.mac-thumb {
+  position: fixed;
+  z-index: 95;
+  width: 6px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, .34);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .35);
+  opacity: 0;
+  transition: opacity 260ms ease, width 120ms ease, margin-left 120ms ease, background 120ms ease;
+  pointer-events: none;
+}
+.mac-thumb.show { opacity: 1; pointer-events: auto; transition: opacity 80ms linear, width 120ms ease, margin-left 120ms ease, background 120ms ease; }
+.mac-thumb:hover, .mac-thumb.drag { width: 9px; margin-left: -3px; background: rgba(0, 0, 0, .48); }
+
+/* ══ 유리 층 ══════════════════════════════════════════ */
+/* 흐림 없이 반투명: 뒤에 흰 바탕만 있는 층 */
+.sidebar, .header-actions, .update-bar {
+  border: 0;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+}
+/* 실제 흐림: 무언가 아래로 지나가는 층 */
+.select-menu, .drawer, .modal, .toast, .mac-tip {
+  border: 0;
+  background: var(--glass-bg-pop);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-dialog);
+}
+
+/* ── 도구 막대 ─────────────────────────────────────── */
+.header { height: 58px; padding: 0 14px 0 18px; background: transparent; border-bottom: 0; }
+.logo { font-size: 15px; font-weight: 600; }
+.logo::before { border-radius: 7px; box-shadow: 0 2px 6px rgba(0, 90, 220, .26); }
+.header > .tb-sep { background: transparent; }
+
+/* 도구 막대 묶음: 알약 유리. 안의 단추는 중첩 규칙으로 알약(높이 32 = 40 − 4×2) */
+.header-actions { gap: 2px; padding: 4px; border-radius: 99px; overflow: visible; }
+.header-actions .tb-sep { height: 18px; margin: 0 3px; background: rgba(0, 0, 0, .1); }
+.header-actions .btn:not(.btn-primary) {
+  height: 32px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+}
+.header-actions .btn-primary { border-radius: 99px; }
+.header-actions .icon-btn { width: 32px; padding: 0; }
+.header-actions .btn.btn-budget[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent-text); }
+
+/* ── 단추 ───────────────────────────────────────────── */
+/* 바탕 위의 단추: 옅은 유리 컨트롤 */
+.btn {
+  border: 0;
+  border-radius: var(--r);
+  background: rgba(255, 255, 255, .78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), var(--control-shadow);
+  color: var(--text);
+  font-weight: 500;
+}
+/* 유리 위의 단추(대화상자·서랍·메뉴 안)는 유리 금지 → 불투명 */
+.modal .btn, .drawer .btn, .update-bar .btn { background: #fff; }
+.btn-primary,
+.btn.btn-primary,
+.modal .btn.btn-primary,
+.update-bar .btn.btn-primary {
+  border: 0;
+  background: var(--accent-fill);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), 0 0 0 .5px rgba(0, 70, 170, .4), 0 2px 6px -1px rgba(0, 100, 230, .4);
+}
+.btn.btn-ghost, .btn.btn-quiet, .btn.btn-danger,
+.modal .btn.btn-ghost, .modal .btn.btn-quiet, .modal .btn.btn-danger,
+.drawer .btn.btn-ghost { border: 0; background: transparent; box-shadow: none; }
+.btn.btn-danger { color: var(--error); }
+
+/* 호버: 은은한 막이 100ms 안에 차오른다 (opacity 0 → .08) */
+.btn, .select-trigger, .txn-card, .item-row, .storage-btn, .budget-chart-move, .page-back { position: relative; }
+.btn::after, .select-trigger::before, .txn-card::after, .storage-btn::after, .budget-chart-move::after, .page-back::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--hover-t) linear;
+}
+.btn:hover::after, .select-trigger:hover::before, .txn-card:hover::after,
+.storage-btn:hover::after, .budget-chart-move:hover::after, .page-back:hover::after { opacity: .06; }
+.btn-primary:hover::after { opacity: 0; }
+.btn.btn-primary:hover { background: var(--accent-fill-hover); }
+.btn.btn-danger:hover { background: transparent; }
+.btn.btn-danger:hover::after { background: #ff3b30; opacity: .1; }
+.btn:hover { background: rgba(255, 255, 255, .78); }
+.modal .btn:not(.btn-primary):not(.btn-ghost):not(.btn-quiet):not(.btn-danger):hover,
+.drawer .btn:not(.btn-primary):hover { background: #fff; }
+.header-actions .btn:not(.btn-primary):hover { background: transparent; }
+.storage-btn:hover { background: transparent; }
+
+/* 누름: 즉시 0.96 + 살짝 어두워짐 → 놓으면 스프링으로 톡 */
+.btn, .select-trigger, .photo-chip, .txn-card, .budget-chart-move, .storage-btn, .page-back, .icon-btn {
+  transition:
+    transform var(--spring-press-t) var(--spring-press),
+    background var(--hover-t) linear,
+    box-shadow var(--hover-t) linear,
+    color var(--hover-t) linear;
+}
+.btn:active, .select-trigger:active, .budget-chart-move:active, .storage-btn:active, .page-back:active, .photo-chip:active {
+  transform: scale(.96);
+  transition-duration: 0ms;
+}
+.btn:active::after, .select-trigger:active::before, .budget-chart-move:active::after,
+.storage-btn:active::after, .page-back:active::after { opacity: .12; transition-duration: 0ms; }
+.btn-primary:active::after { opacity: .14; }
+.txn-card:active { transform: scale(.975); transition-duration: 0ms; }
+
+/* 입력칸 */
+input[type="text"], input[type="number"], input:not([type]), textarea {
+  border-color: rgba(0, 0, 0, .1) !important;
+  border-radius: var(--r) !important;
+  background-color: rgba(255, 255, 255, .9) !important;
+  box-shadow: inset 0 .5px 1.5px rgba(0, 0, 0, .06);
+}
+
+/* ── 드롭다운 단추·메뉴 ─────────────────────────────── */
+.select-trigger {
+  height: 34px;
+  padding-inline: 14px 30px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+  font-weight: 500;
+}
+.select-trigger:hover { background: var(--glass-bg); }
+.select-trigger::after { right: 12px; }
+
+.select-menu {
+  padding: 5px;
+  border-radius: var(--r-lg);
+  transform: scale(.94);
+  transform-origin: top left;
+  transition: opacity 90ms linear, transform 120ms var(--exit);
+}
+.month-select.open .select-menu { transition: opacity 70ms linear, transform var(--spring-t) var(--spring); }
+/* 안쪽 모서리 = 바깥 − 여백 */
+.select-item { height: 28px; border-radius: calc(var(--r-lg) - 5px); font-weight: 400; transition: none; }
+.select-item:hover, .select-item.highlighted { background: var(--accent); color: #fff; }
+.select-item.selected { background: transparent; color: var(--text); font-weight: 600; }
+.select-item.selected::before { content: '✓'; width: 16px; margin-left: -4px; font-weight: 600; }
+.select-item.selected.highlighted { background: var(--accent); color: #fff; }
+
+/* ── 본문 배치: 판들이 창 가장자리에서 떠 있다 ─────── */
+.body { gap: 12px; padding: 0 12px; }
+
+/* ── 사이드바 ─────────────────────────────────────── */
+.sidebar { width: 248px; margin-bottom: 4px; overflow: hidden; border-radius: var(--r-win); }
+.sidebar-head, .txn-list-label { color: var(--text-3); font-size: 11px; font-weight: 600; }
+.sidebar-head { padding-top: 16px; }
+.txn-all-wrap { border-bottom: 0; padding-bottom: 4px; }
+.txn-list { position: relative; gap: 2px; }
+
+/* 목록 줄 — 선택 표시는 mac-feel.js의 미끄러지는 하이라이트(.mac-sel)가 맡는다 */
+.txn-card { z-index: 1; border: 0; border-radius: var(--r); }
+.txn-card:hover { background: transparent; }
+.txn-card.active { background: transparent; }
+.txn-card.active::after { opacity: 0 !important; }
+.txn-card.active .txn-date { color: var(--accent-text); }
+.txn-card.active .txn-total { color: var(--accent-text); }
+/* 스크립트가 꺼져 있을 때를 위한 대체 */
+.txn-list:not(.has-sel) .txn-card.active { background: var(--accent-bg); }
+
+.mac-sel {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  right: 8px;
+  z-index: 0;
+  border-radius: var(--r);
+  background: var(--accent-bg);
+  box-shadow: inset 0 0 0 .5px rgba(10, 132, 255, .18);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms linear;
+  will-change: transform;
+}
+.mac-sel.on { opacity: 1; }
+
+/* 전체 합계 카드: 유리 위라 유리가 아닌 미세한 바탕 차이로만 */
+.txn-card.txn-card-all {
+  border: 0;
+  border-radius: calc(var(--r-win) - 6px);
+  background: rgba(255, 255, 255, .55);
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .05);
+}
+.txn-card.txn-card-all:hover { background: rgba(255, 255, 255, .7); }
+.txn-card.txn-card-all.active { background: var(--accent-bg); box-shadow: inset 0 0 0 .5px rgba(10, 132, 255, .22); }
+.txn-card.txn-card-all.active .txn-all-label,
+.txn-card.txn-card-all.active .txn-all-total { color: var(--accent-text); }
+.txn-card.txn-card-all.active .txn-all-count { color: var(--accent-text); opacity: .8; }
+
+.sidebar-foot { border-top: 0; background: rgba(255, 255, 255, .32); }
+.sum-row.total { border-top: 0; margin-top: 8px; padding-top: 6px; }
+
+/* ── 메인 ─────────────────────────────────────────── */
+.main-head { padding: 10px 8px 12px; }
+.item-scroll { padding: 0 8px 12px; }
+.main-title { font-size: 22px; font-weight: 600; }
+
+/* 품목 표: 본문이므로 유리가 아닌 불투명 판 */
+.item-head {
+  border: 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: #f6f7f9;
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .05);
+}
+.item-table {
+  border: 0;
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  background: var(--content);
+  box-shadow: var(--content-shadow);
+}
+/* 구분선 대신 번갈아 드는 옅은 바탕 (macOS 목록 관례). 강조는 즉시 */
+.item-row { border-bottom: 0; transition: background 60ms linear; contain: layout paint; }
+.item-row:nth-child(even) { background: rgba(0, 0, 0, .022); }
+.item-row:hover { background: rgba(0, 0, 0, .045); }
+.item-row.needs-photo { background: rgba(255, 59, 48, .055); }
+.item-row.needs-photo:nth-child(even) { background: rgba(255, 59, 48, .075); }
+.item-row.needs-photo:hover { background: rgba(255, 59, 48, .1); }
+.item-row.active,
+.item-row.picked { background: var(--accent-bg) !important; box-shadow: none; }
+.item-name { font-weight: 500; }
+
+/* 사진 칩 */
+.photo-chip { border: 0; box-shadow: none; font-weight: 600; }
+.photo-chip:not(.has) { background: rgba(255, 59, 48, .13); color: var(--error); }
+.photo-chip:not(.has):hover { background: rgba(255, 59, 48, .19); }
+.photo-chip.has { background: var(--success-bg); color: var(--success); }
+.photo-chip.has:hover { background: rgba(52, 199, 89, .22); }
+
+.col-check input, .check input {
+  border: 1px solid rgba(0, 0, 0, .22);
+  border-radius: 5px;
+  background-color: #fff;
+  box-shadow: 0 .5px 1px rgba(0, 0, 0, .08);
+  transition: none;
+}
+.col-check input:checked, .check input:checked { border-color: transparent; background-color: var(--accent); }
+
+.pp-bar { border-radius: 99px; background: rgba(0, 0, 0, .07); }
+.pp-bar i { background: var(--accent); transition: width var(--spring-t) var(--spring); }
+
+/* ── 상태바·알림 띠 ─────────────────────────────────── */
+.statusbar { background: transparent; border-top: 0; }
+.update-bar { margin: 0 12px 10px; border-radius: var(--r-lg); }
+
+/* ── 서랍 ─────────────────────────────────────────── */
+.scrim { background: rgba(0, 0, 0, .1); transition-duration: 140ms; }
+.drawer {
+  top: 10px;
+  right: 10px;
+  bottom: 10px;
+  border-radius: var(--r-win);
+  transform: translateX(calc(100% + 24px));
+  transition: transform 180ms var(--exit);
+}
+.drawer.open { transform: none; transition: transform var(--spring-soft-t) var(--spring-soft); }
+.drawer-head { border-bottom: 0; }
+.dropzone { border: 1.5px dashed rgba(10, 132, 255, .35); border-radius: var(--r-lg); background: rgba(255, 255, 255, .55); }
+.photo-cell { border: 0; border-radius: var(--r); box-shadow: var(--content-shadow); }
+
+/* ── 대화상자: 누른 자리에서 0.94 → 1로 자라난다 (mac-feel.js가 자라날 자리를 정한다) ── */
+/* 감싸는 판의 투명도를 바꾸면 그 안의 흐림이 끊기므로, 바탕색과 visibility로 여닫는다 */
+.modal-wrap {
+  opacity: 1;
+  visibility: hidden;
+  background: rgba(0, 0, 0, 0);
+  transition: background-color 140ms linear, visibility 0s linear 180ms;
+}
+.modal-wrap.open {
+  visibility: visible;
+  background: rgba(0, 0, 0, .16);
+  transition: background-color 140ms linear;
+}
+.modal {
+  border-radius: var(--r-win);
+  opacity: 0;
+  transform: scale(.94);
+  transition: transform 140ms var(--exit), opacity 120ms linear;
+}
+.modal-wrap.open .modal {
+  opacity: 1;
+  transform: none;
+  transition: transform var(--spring-t) var(--spring), opacity 90ms linear;
+}
+.modal-actions { border-top: 0; background: rgba(255, 255, 255, .45); }
+.calc { border-color: transparent; border-radius: var(--r-lg); corner-shape: squircle; background: rgba(255, 255, 255, .6); }
+.calc-row.total { border-top-color: rgba(0, 0, 0, .06); }
+
+.toast { border-radius: var(--r-lg); }
+
+/* ── 유리 말풍선 (title 대신. mac-feel.js가 그린다) ──── */
+.mac-tip {
+  position: fixed;
+  z-index: 100;
+  max-width: 340px;
+  padding: 5px 9px;
+  border-radius: var(--r);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: pre-line;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(.94);
+  transition: opacity 80ms linear, transform 100ms var(--exit);
+}
+.mac-tip.show { opacity: 1; transform: none; transition: opacity 80ms linear, transform var(--spring-t) var(--spring); }
+
+/* ── 예산 화면 (본문: 유리 아닌 불투명 판) ──────────── */
+.budget-page { background: transparent; }
+.budget-overview, .budget-panel, .budget-edit {
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--content);
+  box-shadow: var(--content-shadow);
+}
+.budget-hero { border-right: 0; background: rgba(10, 132, 255, .05); }
+.budget-metrics > * { border-color: transparent !important; }
+.budget-progress { border-radius: 99px; background: rgba(0, 0, 0, .07); }
+.budget-month-track i { border-radius: 6px 6px 2px 2px; background: rgba(10, 132, 255, .5); }
+.budget-month.current .budget-month-track i { background: var(--accent); }
+.budget-year-bar { border-radius: 99px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .budget-page.page-enter .budget-reveal { animation-duration: 220ms; animation-timing-function: var(--spring); }
+  .budget-page.page-enter .budget-month-track i,
+  .budget-page.page-enter .budget-year-bar i { animation-duration: var(--spring-t); animation-timing-function: var(--spring); }
+  .col-check input:checked, .check input:checked { animation: chk-pop var(--spring-press-t) var(--spring-press); }
+  .toast { animation: mac-toast-in var(--spring-t) var(--spring); }
+}
+@keyframes mac-toast-in { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* 움직임 줄이기: 스프링 → 짧은 페이드 */
+@media (prefers-reduced-motion: reduce) {
+  .btn:active, .select-trigger:active, .txn-card:active, .photo-chip:active,
+  .budget-chart-move:active, .storage-btn:active, .page-back:active { transform: none; }
+  .modal, .modal-wrap.open .modal, .select-menu, .mac-tip { transform: none !important; }
+}
+
+/* Windows "투명 효과" 끔: 불투명 바탕으로 */
+@media (prefers-reduced-transparency: reduce) {
+  body { background: #ffffff; }
+  .sidebar, .header-actions, .select-trigger, .update-bar,
+  .select-menu, .drawer, .modal, .toast, .mac-tip {
+    background: #f9f9fb;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* 좁은 창: 여백을 조금 덜 쓴다 */
+@media (max-width: 1240px) {
+  .body { gap: 8px; padding-inline: 8px; }
+  .sidebar { width: 220px; }
+}

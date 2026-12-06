@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>검수보고서 생성기</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="theme-mac.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="logo">검수보고서</div>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <div class="month-select" id="month-wrap">
+        <select id="month" class="native-select" tabindex="-1"></select>
+        <button type="button" class="select-trigger" id="month-trigger"
+                aria-haspopup="listbox" aria-expanded="false">
+          <span class="select-value" id="month-value"></span>
+        </button>
+        <div class="select-menu" id="month-menu" role="listbox" tabindex="-1"></div>
+      </div>
+      <div class="month-select" id="supplier-wrap">
+        <select id="supplier" class="native-select" tabindex="-1"></select>
+        <button type="button" class="select-trigger" id="supplier-trigger"
+                aria-haspopup="listbox" aria-expanded="false">
+          <span class="select-value" id="supplier-value"></span>
+        </button>
+        <div class="select-menu" id="supplier-menu" role="listbox" tabindex="-1"></div>
+      </div>
+      <span class="refresh-pill" id="refresh-pill" role="status"><span class="refresh-dot"></span>데이터를 업데이트하고 있습니다</span>
+      <div class="spacer"></div>
+      <!-- 버튼은 쓰임새별로 묶는다: 새로고침 | 자료 넣기 | 예산 화면 | 보고서(주 동작) + 설정.
+           주 동작(파란 버튼)은 보고서 내보내기 하나뿐이다. -->
+      <div class="header-actions">
+        <button class="btn btn-ghost" id="btn-refresh" aria-label="새로고침"
+                title="다른 연구원이 올린 내용을 불러옵니다">
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-4M4 5v5h5M4 13a8 8 0 0 0 14.9 4M20 19v-5h-5"/></svg>
+          <span class="btn-label">새로고침</span>
+        </button>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <button class="btn" id="btn-manual">
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          직접 입력
+        </button>
+        <button class="btn" id="btn-import-data">
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          자료 가져오기
+        </button>
+        <button class="btn btn-budget" id="btn-budget" aria-pressed="false">
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg>
+          예산 현황
+        </button>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <button class="btn btn-primary" id="btn-export">
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+          보고서 내보내기
+        </button>
+        <button class="btn btn-ghost icon-btn" id="btn-settings" aria-label="설정" title="설정"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      </div>
+    </header>
+
+    <div class="update-bar" id="update-bar" hidden>
+      <span class="update-dot"></span>
+      <span id="update-text"></span>
+      <span class="spacer"></span>
+      <button class="btn btn-sm btn-primary" id="update-now">지금 설치</button>
+      <button class="btn btn-sm btn-ghost" id="update-later">나중에</button>
+    </div>
+
+    <div class="body">
+      <aside class="sidebar">
+        <div class="sidebar-head" id="txn-count">입고 건</div>
+        <div class="txn-all-wrap" id="txn-all-wrap"></div>
+        <div class="txn-list-label" id="txn-list-label" hidden>날짜별</div>
+        <div class="txn-list" id="txn-list"></div>
+        <div class="sidebar-foot">
+          <div class="sum-row"><span>공급가액</span><b id="sum-supply">0</b></div>
+          <div class="sum-row"><span>부가세액</span><b id="sum-vat">0</b></div>
+          <div class="sum-row total"><span>총액</span><b id="sum-total">0</b></div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="main-head" id="main-head" hidden>
+          <div>
+            <div class="main-title" id="main-title"></div>
+            <div class="main-sub" id="main-sub"></div>
+            <div class="main-progress" id="main-progress" role="status"></div>
+          </div>
+          <div class="spacer"></div>
+          <div class="sel-bar" id="sel-bar" hidden>
+            <span class="sel-count" id="sel-count">0개 선택</span>
+            <span class="tb-sep" aria-hidden="true"></span>
+            <label class="sel-label" for="sel-date">입고일자</label>
+            <input class="sel-date" id="sel-date" type="text" placeholder="2026-08-11">
+            <button class="btn btn-sm" id="btn-sel-date">입고일자 적용</button>
+            <span class="tb-sep" aria-hidden="true"></span>
+            <button class="btn btn-sm" id="btn-sel-export">선택 내보내기</button>
+            <button class="btn btn-ghost btn-sm" id="btn-sel-clear">선택 해제</button>
+            <button class="btn btn-danger btn-sm" id="btn-sel-delete">삭제</button>
+          </div>
+          <div class="head-actions" id="head-actions">
+            <button class="btn btn-sm" id="btn-add-item">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              품목 추가
+            </button>
+            <button class="btn btn-sm" id="btn-edit-txn">입고 정보</button>
+            <span class="tb-sep" aria-hidden="true"></span>
+            <button class="btn btn-danger btn-sm" id="btn-delete">입고 건 삭제</button>
+          </div>
+        </div>
+        <div class="item-scroll" id="item-scroll"></div>
+      </main>
+    </div>
+
+    <!-- 재료비 예산 대시보드 페이지 -->
+    <section class="budget-page" id="budget-wrap" hidden aria-labelledby="budget-page-title">
+      <div class="budget-page-inner">
+        <header class="budget-page-top budget-reveal">
+          <div class="budget-heading">
+            <button class="page-back" id="budget-close" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+              발주 목록
+            </button>
+            <h1 id="budget-page-title">재료비 집행 현황</h1>
+            <p class="budget-page-desc">등록된 발주 내역을 기준으로 예산 흐름과 남은 금액을 확인합니다.</p>
+          </div>
+          <p class="budget-data-badge">발주 데이터를 저장할 때마다 자동으로 반영됩니다</p>
+        </header>
+
+        <!-- 핵심 지표 네 개를 한 줄의 패널로 묶는다(카드를 따로 띄우지 않는다) -->
+        <div class="budget-overview budget-reveal">
+          <article class="budget-hero">
+            <div class="budget-hero-head">
+              <span class="budget-hero-label">
+                <span id="budget-hero-label-text">해당년도 남은 잔액</span>
+              </span>
+              <span class="budget-status-chip" id="budget-status-chip">확인 중</span>
+            </div>
+            <strong class="budget-balance-value" id="budget-balance" aria-live="polite">—</strong>
+            <p class="budget-balance-note" id="budget-balance-note">예산 정보를 불러오고 있습니다.</p>
+            <div class="budget-progress-wrap">
+              <div class="budget-progress-label">
+                <span>재료비 집행률</span>
+                <b id="budget-rate">—</b>
+              </div>
+              <div class="budget-progress" role="progressbar" aria-label="재료비 집행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <span id="budget-progress-fill"></span>
+              </div>
+              <!-- 지금 페이스가 유지되면 언제쯤 바닥나는지 — 잔액 숫자 하나만 보는 것보다
+                   실제로 판단에 도움이 되는 문장이라 새로 추가했다. -->
+              <p class="budget-projection" id="budget-projection"></p>
+            </div>
+          </article>
+
+          <div class="budget-metrics">
+            <article class="budget-metric">
+              <span class="budget-metric-label">누적 사용액</span>
+              <strong id="budget-spent">0원</strong>
+              <small>발주 총액 · 부가세 포함</small>
+            </article>
+            <article class="budget-metric">
+              <span class="budget-metric-label">월평균 사용액</span>
+              <strong id="budget-average">0원</strong>
+              <small id="budget-latest">아직 등록된 월이 없습니다</small>
+            </article>
+            <article class="budget-metric budget-metric-plan budget-metric-wide">
+              <span class="budget-metric-label" id="budget-year-total-label">해당년도 재료비 총액</span>
+              <strong id="budget-year-total">—</strong>
+              <small id="budget-year-total-note">이번 연차 배정 금액</small>
+            </article>
+          </div>
+        </div>
+  
+        <section class="budget-panel budget-chart-panel budget-reveal" aria-labelledby="budget-chart-title">
+          <div class="budget-panel-head">
+            <div>
+              <h2 id="budget-chart-title">월별 사용액</h2>
+              <p>부가세를 포함한 발주 총액입니다.</p>
+            </div>
+            <div class="budget-chart-tools">
+              <span class="budget-summary-pill" id="budget-month-summary"></span>
+              <button class="budget-chart-move" id="budget-chart-prev" type="button" aria-label="이전 월 보기" title="이전 월 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+              <button class="budget-chart-move" id="budget-chart-next" type="button" aria-label="다음 월 보기" title="다음 월 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+            </div>
+          </div>
+          <div class="budget-chart-meta"><span>단위: 원</span></div>
+          <div class="budget-chart-body">
+            <div class="budget-chart-axis" id="budget-chart-axis" aria-hidden="true"></div>
+            <div class="budget-chart-scroll" id="budget-chart-scroll" tabindex="0" role="region" aria-label="월별 사용액 막대그래프. 좌우로 스크롤할 수 있습니다.">
+              <div class="budget-months" id="budget-months"></div>
+            </div>
+          </div>
+        </section>
+  
+        <div class="budget-lower-grid">
+          <section class="budget-panel budget-reveal" aria-labelledby="budget-year-title">
+            <div class="budget-panel-head">
+              <div><h2 id="budget-year-title">연차별 배분</h2><p>재료비 계획 금액의 연도별 구성입니다.</p></div>
+              <span class="budget-panel-unit">단위: 원</span>
+            </div>
+            <div class="budget-year-table" id="budget-years"></div>
+          </section>
+  
+          <section class="budget-edit budget-reveal" aria-labelledby="budget-edit-title">
+            <div class="budget-edit-title">
+              <div><h2 id="budget-edit-title">예산 기준 관리</h2><p>계획이 변경된 경우에만 참고 금액을 수정하세요.</p></div>
+            </div>
+            <div class="budget-edit-row">
+              <div class="field"><label for="budget-input">재료비 책정액 (4개년 합계)</label><div class="budget-input-wrap"><input id="budget-input" type="text" inputmode="numeric" placeholder="예: 1,040,967,096"><span>원</span></div></div>
+              <button class="btn btn-primary" id="budget-save">저장</button>
+            </div>
+            <p class="budget-updated" id="budget-updated"></p>
+            <p class="budget-disclaimer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>회계 장부를 대체하지 않는 참고용 현황입니다. 최종 계상과 잔액은 기관 회계 자료를 함께 확인하세요.</p>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <div class="statusbar">
+      <button class="storage-btn" id="btn-help" title="사용법 보기">
+        <svg class="storage-btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-1.8-1.3-4-2-6-2v14c2 0 4.2.7 6 2 1.8-1.3 4-2 6-2V4c-2 0-4.2.7-6 2Z"/><path d="M12 6v14"/></svg>
+        사용법
+      </button>
+      <span id="hint">품목을 누르면 내용을 고칠 수 있어요 · 사진 칸을 누르면 사진을 붙입니다</span>
+      <span class="spacer"></span>
+      <span class="storage-info" id="btn-storage"></span>
+      <span class="sig" id="sig">제작자: Kiel-Labs</span>
+    </div>
+  </div>
+
+  <div class="scrim" id="scrim"></div>
+
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-title" id="drawer-title"></div>
+        <div class="drawer-sub" id="drawer-sub"></div>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost icon-btn" id="drawer-close" aria-label="닫기" title="닫기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div class="dropzone" id="dropzone">
+        사진을 끌어다 놓거나 <b>Ctrl+V</b> 로 붙여넣으세요
+      </div>
+      <button class="btn btn-block" id="btn-add-photo">파일에서 선택</button>
+      <div class="photo-grid" id="photo-grid"></div>
+    </div>
+  </aside>
+
+  <!-- 품목 추가 / 수정 -->
+  <div class="modal-wrap" id="modal-wrap">
+    <div class="modal">
+      <h2 id="modal-title">품목 수정</h2>
+      <div class="field">
+        <label for="f-name">품목</label>
+        <input id="f-name" type="text" placeholder="품명 / 규격">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="f-date">입고일자</label>
+          <input id="f-date" type="text" placeholder="2026-08-11">
+        </div>
+        <div class="field" style="grid-column: span 2">
+          <label for="f-purchaser">구매자</label>
+          <input id="f-purchaser" type="text" placeholder="사진 담당자 이름">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="f-packing">Packing</label>
+          <input id="f-packing" type="text" placeholder="EA">
+        </div>
+        <div class="field">
+          <label for="f-quantity">수량</label>
+          <input id="f-quantity" class="num" type="text" inputmode="numeric" value="0">
+        </div>
+        <div class="field">
+          <label for="f-unit_price">단가</label>
+          <input id="f-unit_price" class="num" type="text" inputmode="numeric" value="0">
+        </div>
+      </div>
+
+      <div class="calc" id="calc">
+        <div class="calc-row"><span>공급가액</span><b id="c-supply">0</b></div>
+        <div class="calc-row"><span>부가세액 (10%)</span><b id="c-vat">0</b></div>
+        <div class="calc-row total"><span>총액</span><b id="c-total">0</b></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn" id="modal-photo">사진</button>
+        <button class="btn btn-danger" id="modal-delete">삭제</button>
+        <span class="spacer"></span>
+        <button class="btn" id="modal-cancel">취소</button>
+        <button class="btn btn-primary" id="modal-save">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 입고 정보 (수동 거래 생성 / 수정) -->
+  <div class="modal-wrap" id="txn-wrap">
+    <div class="modal">
+      <h2 id="txn-title">입고 정보</h2>
+      <div class="field">
+        <label for="t-date">입고일자</label>
+        <input id="t-date" type="text" placeholder="2026-08-11">
+      </div>
+      <div class="field">
+        <label for="t-supplier">업체명</label>
+        <input id="t-supplier" type="text" placeholder="샘플상사A" list="supplier-list"
+               autocomplete="off">
+        <datalist id="supplier-list"></datalist>
+        <div class="chips" id="supplier-chips"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="txn-cancel">취소</button>
+        <button class="btn btn-primary" id="txn-save">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 발주 리스트 / 거래명세서 통합 가져오기 -->
+  <div class="modal-wrap" id="import-wrap">
+    <div class="modal modal-lg">
+      <h2>자료 가져오기</h2>
+      <p class="modal-desc">
+        관리팀의 엑셀 표를 붙여넣거나 거래명세서 PDF를 놓으세요.
+        입력 형태에 맞춰 자동으로 처리합니다.
+      </p>
+
+      <div class="field">
+        <label for="import-text">엑셀 발주 리스트</label>
+        <textarea id="import-text" rows="6"
+                  placeholder="제목 줄까지 복사한 뒤 여기에 Ctrl+V 하세요"></textarea>
+      </div>
+
+      <div class="x-preview" id="import-preview"></div>
+
+      <div class="import-divider"><span>또는</span></div>
+
+      <div class="import-pdf-zone" id="import-pdf-zone" role="button" tabindex="0">
+        <div class="import-pdf-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 15h8M8 18h5"/></svg></div>
+        <div class="import-pdf-copy">
+          <strong>거래명세서 PDF를 여기에 놓으세요</strong>
+          <span>여러 파일을 한 번에 가져올 수 있습니다</span>
+        </div>
+        <button class="btn btn-sm" id="import-pdf-select" type="button">파일 선택</button>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn" id="import-cancel">취소</button>
+        <button class="btn btn-primary" id="import-save">붙여넣은 표 업로드</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 보고서 내보내기 전 검수자 확인 -->
+  <div class="modal-wrap" id="export-wrap">
+    <div class="modal">
+      <h2>보고서 내보내기</h2>
+      <p class="modal-desc">검수자 이름과 서명은 보고서 맨 아래에 들어갑니다.</p>
+
+      <div class="field-row">
+        <div class="field" style="grid-column: span 2">
+          <label for="i-name">검수자 이름</label>
+          <input id="i-name" type="text" placeholder="예: 홍길동">
+        </div>
+        <div class="field">
+          <label>서명</label>
+          <div class="sig-box" id="i-sig"></div>
+        </div>
+      </div>
+      <div class="chips">
+        <button type="button" class="chip" id="i-pick">서명 그림 선택</button>
+        <button type="button" class="chip" id="i-clear">서명 지우기</button>
+      </div>
+      <p class="modal-hint">서명 이미지를 복사했다면 <b>Ctrl+V</b>로 바로 붙여도 됩니다</p>
+
+      <label class="check check-compact">
+        <input type="checkbox" id="o-nophoto">
+        <span><b>사진 미첨부 품목 검수보고서에서 제외</b></span>
+      </label>
+
+      <div class="modal-actions">
+        <button class="btn" id="export-cancel">취소</button>
+        <button class="btn btn-primary" id="export-confirm">내보내기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 저장 위치 -->
+  <div class="modal-wrap" id="store-wrap">
+    <div class="modal modal-lg">
+      <h2>설정</h2>
+
+      <h3 class="sec">저장 위치</h3>
+
+      <div class="store-now">
+        <div class="store-badge" id="store-badge">이 PC</div>
+        <div class="store-path" id="store-path"></div>
+      </div>
+
+      <div class="store-mirror" id="store-mirror">
+        <span class="store-mirror-dot"></span>
+        <div><b>이 PC 미러</b><small id="store-mirror-state">상태 확인 중</small></div>
+      </div>
+
+      <div class="store-warn" id="store-warn" hidden></div>
+
+      <div class="field" style="margin-top:14px">
+        <label for="store-input">공유 폴더 경로</label>
+        <input id="store-input" type="text" placeholder="\\공용PC이름\검수보고서">
+        <div class="chips">
+          <button type="button" class="chip" id="store-default">공용 저장소 넣기</button>
+          <button type="button" class="chip" id="store-browse">찾아보기</button>
+          <button type="button" class="chip" id="store-open">폴더 열기</button>
+        </div>
+      </div>
+
+      <div class="modal-actions store-actions">
+        <button class="btn btn-ghost" id="store-local">이 PC로 되돌리기</button>
+        <span class="spacer"></span>
+        <button class="btn" id="store-close">닫기</button>
+        <button class="btn btn-primary" id="store-apply">적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 보고서 생성 완료 안내 -->
+  <div class="modal-wrap" id="gen-wrap">
+    <div class="modal gen-modal">
+      <div class="gen-doc-wrap"><div class="gen-doc" id="gen-doc">
+        <div class="gd-bar wide"></div><div class="gd-bar mid"></div><div class="gd-bar short"></div>
+        <div class="gd-img"></div><div class="gd-sig"></div>
+      </div></div>
+      <div class="gen-status" id="gen-status">
+        <span class="s1">제품 정보를 정리하고 있습니다</span>
+        <span class="s2">사진을 배치하고 있습니다</span>
+        <span class="s3">검수 내용을 구성하고 있습니다</span>
+        <span class="s4">엑셀 파일로 정리하고 있습니다</span>
+      </div>
+      <div class="gen-bar"><div class="gen-bar-fill" id="gen-bar-fill"></div></div>
+
+      <div class="gen-success" id="gen-success">
+        <div class="gen-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l6 6L20 6"/></svg></div>
+        <h3 id="gen-success-title">검수보고서가 완성되었습니다</h3>
+        <p class="gen-success-sub" id="gen-success-sub"></p>
+        <div class="modal-actions">
+          <button class="btn" id="gen-open-file">엑셀 열기</button>
+          <button class="btn" id="gen-open-folder">저장 위치 열기</button>
+          <button class="btn btn-primary" id="gen-close">닫기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pdf-drop" id="pdf-drop">
+    <div class="pdf-drop-inner">
+      <div class="pdf-drop-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 15h8M8 18h5"/></svg></div>
+      <div class="pdf-drop-title">거래명세서를 놓으세요</div>
+      <div class="pdf-drop-sub">PDF 여러 개를 한 번에 놓아도 됩니다</div>
+    </div>
+  </div>
+
+  <div class="loading" id="loading" aria-live="polite" aria-busy="false"><div class="loading-card"><div class="spinner"></div><span>처리하는 중</span></div></div>
+  <div class="toast-area" id="toast-area" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="app.js"></script>
+  <script src="mac-feel.js"></script>
+</body>
+</html>

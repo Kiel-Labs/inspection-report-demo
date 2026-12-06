@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+data/
+*.docx
+*.spec
+build/
+dist/
+.DS_Store
+version.py
+.codex-*
+
+# 로컬 디자인 검토용으로 설치한 서드파티 Claude 스킬 (taste-skill, impeccable,
+# ui-ux-pro-max) — 개인 도구일 뿐 앱 코드가 아니고, impeccable은 실행 파일까지
+# 포함하므로 공개 저장소에는 커밋하지 않는다.
+.claude/
+.agents/
+skills-lock.json
